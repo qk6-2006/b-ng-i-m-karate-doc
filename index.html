@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Karate Tournament & Bảng Điểm SportData WKF 2026</title>
+  <title>Karate Tournament & Bảng Điểm WKF 2026</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -195,8 +195,8 @@
           </button>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 whitespace-nowrap">
-              <span class="text-[10px] font-bold tracking-wider uppercase text-slate-500">SportData WKF 2026</span>
-              <span id="header-badge-rule" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-50 text-red-700 border border-red-200">V2026.01</span>
+              <span class="text-[10px] font-bold tracking-wider uppercase text-slate-500">Karate WKF 2026</span>
+              <span id="header-badge-rule" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-50 text-red-700 border border-red-200">V2026.03</span>
             </div>
             <h1 id="header-title" class="text-sm sm:text-base font-extrabold text-slate-900 whitespace-nowrap truncate">Trung tâm điều hành giải</h1>
           </div>
@@ -204,6 +204,9 @@
 
         <nav class="hidden lg:flex items-center gap-0.5 bg-slate-100 p-1 rounded-xl shrink-0">
           <button data-nav="home" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Tổng quan</button>
+          <button data-nav="categories" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Nội dung</button>
+          <button data-nav="athletes" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Đăng ký</button>
+          <button data-nav="schedule" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Lịch đấu</button>
           <button data-nav="kumite" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Kumite</button>
           <button data-nav="kata" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Kata</button>
           <button data-nav="sigma" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Sigma</button>
@@ -226,16 +229,22 @@
             <i data-lucide="printer" class="w-3.5 h-3.5"></i>
             <span>In sơ đồ</span>
           </button>
-          <button id="btn-open-import" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+          <button id="btn-header-create-t" type="button" onclick="openCreateTournamentModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition whitespace-nowrap">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+            <span>Tạo giải</span>
+          </button>
+          <button id="btn-open-import" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold transition whitespace-nowrap" title="Nạp file sao lưu CSV/JSON cũ">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline whitespace-nowrap">Nhập giải (CSV/JSON)</span>
-            <span class="sm:hidden">Nhập</span>
+            <span class="hidden md:inline">CSV/JSON</span>
           </button>
         </div>
       </div>
       <!-- Mobile Nav -->
       <div class="lg:hidden border-t border-slate-100 px-3 py-1.5 flex items-center gap-1 overflow-x-auto bracket-scroll">
         <button data-nav="home" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Tổng quan</button>
+        <button data-nav="categories" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Nội dung</button>
+        <button data-nav="athletes" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Đăng ký</button>
+        <button data-nav="schedule" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Lịch đấu</button>
         <button data-nav="kumite" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Kumite</button>
         <button data-nav="kata" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Kata</button>
         <button data-nav="sigma" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Sigma</button>
@@ -1095,7 +1104,7 @@
     function openAudienceDisplay(mode = 'kumite', tryPopup = false) {
       state.audienceMode = mode;
       if (tryPopup) {
-        const popupHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>SportData Display WKF 2026</title>
+        const popupHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Màn hình phụ WKF 2026</title>
           <script src="https://cdn.tailwindcss.com/3.4.17"><\/script>
           <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
           <style>
@@ -1360,7 +1369,7 @@
 
       el.innerHTML = `
         <div class="flex items-center justify-between px-5 py-2.5 bg-slate-950/60 border-b border-slate-800/80">
-          <div class="text-xs font-bold text-slate-400 uppercase tracking-widest">${esc(p.tournamentName)} · Màn hình trình chiếu SportData WKF 2026</div>
+          <div class="text-xs font-bold text-slate-400 uppercase tracking-widest">${esc(p.tournamentName)} · Màn hình trình chiếu WKF 2026</div>
           <div class="flex items-center gap-2">
             <button onclick="toggleTimer()" class="px-3 py-1 rounded-lg ${state.timer.running?'bg-amber-500 text-slate-950':'bg-emerald-600 text-white'} text-xs font-bold">${state.timer.running?'Yame':'Start'}</button>
             <button onclick="closeAudienceDisplay()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">Đóng (Esc)</button>
@@ -2160,7 +2169,7 @@
             matches: (Array.isArray(cat.matches) && cat.matches.length) ? cat.matches : buildSingleEliminationMatches(cId, athletes, (idx % 4) + 1)
           };
         });
-        const src = parsed.sourceUrl || sourceUrl || 'https://vntournament.com';
+        const src = parsed.sourceUrl || sourceUrl || '';
         const newT = {
           id: tId,
           vntId: parsed.vntId || extractVntId(src) || null,
@@ -3132,18 +3141,22 @@
     // =========================================================================
     function renderEmptyTournamentCard(label) {
       return `
-        <div class="bg-white rounded-3xl p-10 text-center border border-dashed border-slate-300 shadow-sm max-w-xl mx-auto mt-6 space-y-4">
-          <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+        <div class="bg-white rounded-3xl p-8 sm:p-10 text-center border border-dashed border-slate-300 shadow-sm max-w-xl mx-auto mt-6 space-y-4">
+          <div class="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
             <i data-lucide="trophy" class="w-7 h-7"></i>
           </div>
           <div class="space-y-1">
             <h2 class="text-lg font-extrabold text-slate-900">Chưa có giải đấu nào</h2>
-            <p class="text-sm text-slate-500">${esc(label || 'Nhập dữ liệu công khai từ VNTournament để bắt đầu quản lý sơ đồ Sigma và chấm điểm WKF 2026.')}</p>
+            <p class="text-sm text-slate-500">${esc(label || 'Bấm Tạo giải đấu mới để tự thiết lập 60+ nội dung, thêm VĐV theo CLB và xếp sơ đồ tách CLB vòng 1.')}</p>
           </div>
-          <div class="flex flex-wrap justify-center gap-2">
-            <button onclick="openImportModal()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold inline-flex items-center gap-2 transition">
-              <i data-lucide="download-cloud" class="w-4 h-4"></i>
-              <span>Nhập giải từ VNTournament</span>
+          <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+            <button type="button" onclick="openCreateTournamentModal()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center gap-2 shadow-sm transition">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Tạo giải đấu mới</span>
+            </button>
+            <button type="button" onclick="openImportModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold inline-flex items-center gap-2 transition">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>Nhập file (CSV/JSON)</span>
             </button>
           </div>
         </div>`;
@@ -3151,7 +3164,7 @@
 
     function renderHomeView() {
       const t = getActiveTournament();
-      if (!t) return renderEmptyTournamentCard('Ứng dụng đang để trống. Hãy bấm nút bên dưới để nhập giải đấu mới từ VNTournament.');
+      if (!t) return renderEmptyTournamentCard('Bấm Tạo giải đấu mới để thiết lập 60+ nội dung, nhập VĐV và xếp sơ đồ tách CLB vòng 1 (hoặc nhập file dữ liệu cũ).');
       const stats = getTournamentStats(t);
       return `
         <div class="space-y-5">
@@ -3328,15 +3341,15 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
                     <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Quy trình vận hành</div>
-                    <h4 class="text-sm font-extrabold text-slate-900">Theo 4 bước chuẩn VNTournament → WKF 2026</h4>
+                    <h4 class="text-sm font-extrabold text-slate-900">Quy trình 4 bước vận hành giải WKF 2026</h4>
                   </div>
-                  <button onclick="openImportModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Nhập lại VNTournament</button>
+                  <button type="button" onclick="openCreateTournamentModal()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">+ Tạo giải mới</button>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
                     <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-black flex items-center justify-center mb-1.5">1</span>
-                    <div class="text-xs font-bold text-slate-900">Nhập giải VNT</div>
-                    <div class="text-[11px] text-slate-500">Không thêm/bớt VĐV</div>
+                    <div class="text-xs font-bold text-slate-900">Tạo giải & Nội dung</div>
+                    <div class="text-[11px] text-slate-500">60+ nội dung, CN/ĐĐ</div>
                   </div>
                   <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
                     <span class="w-6 h-6 rounded-lg bg-slate-800 text-white text-xs font-black flex items-center justify-center mb-1.5">2</span>
@@ -3815,7 +3828,7 @@
 
     function renderSigmaView() {
       const t = getActiveTournament();
-      if (!t) return renderEmptyTournamentCard('Chưa có sơ đồ Sigma nào. Hãy nhập giải đấu từ VNTournament.');
+      if (!t) return renderEmptyTournamentCard('Chưa có sơ đồ Sigma nào. Hãy tạo giải đấu mới hoặc nhập file dữ liệu cũ.');
       const cat = t.categories.find(c => c.id === state.sigmaCategoryId) || t.categories[0];
       if (!cat) return '';
       const rounds = groupMatchesByRound(cat);
@@ -4268,7 +4281,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-7 space-y-4">
             <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-3">
-              <div class="text-[10px] font-bold uppercase tracking-widest text-teal-600">Tóm tắt Luật WKF Kumite V2026.01 (hiệu lực 01/01/2026)</div>
+              <div class="text-[10px] font-bold uppercase tracking-widest text-teal-600">Tóm tắt Luật WKF Kumite V2026.03 (hiệu lực 01/01/2026)</div>
               <h2 class="text-lg font-black text-slate-900">Quy tắc bảng điểm &amp; phân định thắng thua</h2>
               <ul class="text-sm text-slate-700 space-y-2 list-disc pl-5">
                 <li><strong>Thời lượng trận (Điều 5.1):</strong> Senior &amp; U21: <strong>3:00</strong> · Cadet (14–15) &amp; Junior (16–17): <strong>2:00</strong> · U14: <strong>1:30</strong>.</li>
