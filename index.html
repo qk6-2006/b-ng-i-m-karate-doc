@@ -199,24 +199,13 @@
           <div class="min-w-0 hidden sm:block">
             <div class="flex items-center gap-1.5 whitespace-nowrap">
               <span class="text-[10px] font-bold tracking-wider uppercase text-slate-500">Karate WKF 2026</span>
-              <span id="header-badge-rule" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-50 text-red-700 border border-red-200">V2026.06</span>
+              <span id="header-badge-rule" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-50 text-red-700 border border-red-200">V2026.07</span>
             </div>
             <h1 id="header-title" class="text-sm sm:text-base font-extrabold text-slate-900 whitespace-nowrap truncate">Trung tâm điều hành giải</h1>
           </div>
         </div>
 
-        <nav class="hidden lg:flex items-center gap-0.5 bg-slate-100 p-1 rounded-xl shrink-0">
-          <button data-nav="home" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Tổng quan</button>
-          <button data-nav="categories" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Nội dung</button>
-          <button data-nav="athletes" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Đăng ký</button>
-          <button data-nav="schedule" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Lịch đấu</button>
-          <button data-nav="kumite" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Kumite</button>
-          <button data-nav="kata" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Kata</button>
-          <button data-nav="sigma" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Sigma</button>
-          <button data-nav="medals" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Huy chương</button>
-          <button data-nav="progress" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Tiến độ</button>
-          <button data-nav="guide" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Luật 2026</button>
-        </nav>
+
 
         <div class="flex items-center gap-2 shrink-0">
           <span id="header-active-tourney" class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold max-w-[150px] truncate">
@@ -242,8 +231,9 @@
           </button>
         </div>
       </div>
-      <!-- Mobile Nav -->
-      <div class="lg:hidden border-t border-slate-100 px-3 py-1.5 flex items-center gap-1 overflow-x-auto bracket-scroll">
+      <!-- Unified Nav Strip (Desktop + Mobile, Zero Overlap) -->
+      <div class="border-t border-slate-100 bg-slate-50/70">
+        <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-1.5 flex items-center gap-1 overflow-x-auto bracket-scroll">
         <button data-nav="home" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Tổng quan</button>
         <button data-nav="categories" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Nội dung</button>
         <button data-nav="athletes" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Đăng ký</button>
@@ -253,7 +243,8 @@
         <button data-nav="sigma" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Sigma</button>
         <button data-nav="medals" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Huy chương</button>
         <button data-nav="progress" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Tiến độ</button>
-        <button data-nav="guide" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Luật 2026</button>
+          <button data-nav="guide" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Luật 2026</button>
+        </div>
       </div>
     </header>
 
@@ -1384,7 +1375,7 @@
         return;
       }
 
-      // SportData WKF 2026 Kumite Display (styled closely after uploaded Gemini_Generated_Image_d12ed65c9b61c207.png)
+      // WKF 2026 Kumite Display (styled closely after uploaded Gemini_Generated_Image_d12ed65c9b61c207.png)
       const f = formatClock(state.timer.remainingMs);
       const clockStr = state.timer.remainingMs < 60000 ? `${f.mmss}.${f.dec}` : f.mmss;
       const aka = m?.aka || { name: 'Chờ VĐV', club: '', code: 'VIE' };
@@ -3230,7 +3221,7 @@
               <div class="bg-slate-800/80 border border-slate-700 rounded-2xl px-4 py-3 text-center">
                 <div class="text-[10px] font-bold uppercase text-slate-400">Nội dung</div>
                 <div class="text-2xl font-black mt-0.5">${stats.categories}</div>
-                <div class="text-[10px] text-slate-400">Khóa từ VNT</div>
+                <div class="text-[10px] text-slate-400">CN / ĐĐ</div>
               </div>
               <div class="bg-slate-800/80 border border-slate-700 rounded-2xl px-4 py-3 text-center">
                 <div class="text-[10px] font-bold uppercase text-slate-400">Tiến độ</div>
@@ -3317,7 +3308,7 @@
                     <div>
                       <div class="text-[10px] font-bold uppercase tracking-widest text-red-100">Thi đấu đối kháng</div>
                       <div class="text-3xl font-black mt-1 tracking-tight">KUMITE</div>
-                      <p class="text-xs text-red-100 mt-1.5">Bảng điểm SportData WKF 2026, đồng hồ, lỗi C/HC/H, SENSHU, tự động đẩy vòng tiếp theo.</p>
+                      <p class="text-xs text-red-100 mt-1.5">Bảng điểm WKF 2026, đồng hồ, lỗi C/HC/H, SENSHU, tự động đẩy vòng tiếp theo.</p>
                     </div>
                     <div class="inline-flex items-center gap-1 text-xs font-bold mt-3 text-white">Vào điều khiển <i data-lucide="chevron-right" class="w-4 h-4"></i></div>
                   </button>
@@ -4314,7 +4305,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-7 space-y-4">
             <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-3">
-              <div class="text-[10px] font-bold uppercase tracking-widest text-teal-600">Tóm tắt Luật WKF Kumite V2026.06 (hiệu lực 01/01/2026)</div>
+              <div class="text-[10px] font-bold uppercase tracking-widest text-teal-600">Tóm tắt Luật WKF Kumite V2026.07 (hiệu lực 01/01/2026)</div>
               <h2 class="text-lg font-black text-slate-900">Quy tắc bảng điểm &amp; phân định thắng thua</h2>
               <ul class="text-sm text-slate-700 space-y-2 list-disc pl-5">
                 <li><strong>Thời lượng trận (Điều 5.1):</strong> Senior &amp; U21: <strong>3:00</strong> · Cadet (14–15) &amp; Junior (16–17): <strong>2:00</strong> · U14: <strong>1:30</strong>.</li>
