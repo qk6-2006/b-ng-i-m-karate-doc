@@ -199,7 +199,7 @@
           <div class="min-w-0 hidden sm:block">
             <div class="flex items-center gap-1.5 whitespace-nowrap">
               <span class="text-[10px] font-bold tracking-wider uppercase text-slate-500">Karate WKF 2026</span>
-              <span id="header-badge-rule" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-50 text-red-700 border border-red-200">V2026.07</span>
+              <span id="header-badge-rule" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-50 text-red-700 border border-red-200">V2026.12</span>
             </div>
             <h1 id="header-title" class="text-sm sm:text-base font-extrabold text-slate-900 whitespace-nowrap truncate">Trung tâm điều hành giải</h1>
           </div>
@@ -216,6 +216,11 @@
             <span id="lan-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
             <span id="lan-label" class="hidden sm:inline">Cục bộ</span>
             <span id="lan-label-m" class="sm:hidden">LAN</span>
+          </button>
+          <button id="btn-manual-sync-pull" type="button" onclick="manualPullAllUpdates()" class="relative inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold transition whitespace-nowrap" title="Chủ động kéo dữ liệu mới nhất từ máy chủ LAN / Cloud">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Cập nhật</span>
+            <span id="sync-pending-dot" class="hidden w-2 h-2 rounded-full bg-amber-500 absolute -top-0.5 -right-0.5"></span>
           </button>
           <button id="btn-header-print-all" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition" title="In toàn bộ sơ đồ các nội dung">
             <i data-lucide="printer" class="w-3.5 h-3.5"></i>
@@ -568,6 +573,9 @@
       broadcastLiveDisplay();
       if (typeof schedulePushToLanServer === 'function') {
         schedulePushToLanServer();
+      }
+      if (typeof scheduleCloudAutoPush === 'function') {
+        scheduleCloudAutoPush();
       }
     }
 
@@ -4305,7 +4313,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-7 space-y-4">
             <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-3">
-              <div class="text-[10px] font-bold uppercase tracking-widest text-teal-600">Tóm tắt Luật WKF Kumite V2026.07 (hiệu lực 01/01/2026)</div>
+              <div class="text-[10px] font-bold uppercase tracking-widest text-teal-600">Tóm tắt Luật WKF Kumite V2026.12 (hiệu lực 01/01/2026)</div>
               <h2 class="text-lg font-black text-slate-900">Quy tắc bảng điểm &amp; phân định thắng thua</h2>
               <ul class="text-sm text-slate-700 space-y-2 list-disc pl-5">
                 <li><strong>Thời lượng trận (Điều 5.1):</strong> Senior &amp; U21: <strong>3:00</strong> · Cadet (14–15) &amp; Junior (16–17): <strong>2:00</strong> · U14: <strong>1:30</strong>.</li>
@@ -5954,6 +5962,7 @@
     }
 
     function schedulePushToLanServer() {
+      if (typeof cloudState !== 'undefined' && cloudState.phase === 'live') return; // GĐ 2: không tự đẩy qua lại
       if (!lanSync.connected || lanSync.applyingRemote) return;
       clearTimeout(lanSync.pushTimer);
       lanSync.pushTimer = setTimeout(() => { pushStateToLanServer(true); }, 250);
@@ -5974,7 +5983,9 @@
                 return;
               }
               if (Number(msg.version || 0) > lanSync.version) {
-                pullStateFromLanServer(true, true);
+                lanSync.hasRemoteUpdate = true;
+                const pd = document.getElementById('sync-pending-dot');
+                if (pd) pd.classList.remove('hidden');
               }
             }
           } catch (e) {}
@@ -6014,7 +6025,7 @@
 
         connectLanEvents();
         if (lanSync.pollTimer) clearInterval(lanSync.pollTimer);
-        lanSync.pollTimer = setInterval(() => { pullStateFromLanServer(false, true); }, 4000);
+        lanSync.pollTimer = setInterval(() => { /* Push-only mode: chỉ kéo dữ liệu khi bấm nút Cập nhật */ }, 4000);
       } catch (e) {
         lanSync.connected = false;
         updateLanBadge();
@@ -6115,6 +6126,7 @@
       measurementId: "G-L4ZFMYE92X"
     };
 
+    const CLOUD_CLIENT_ID = 'cc_' + Math.random().toString(36).slice(2, 10);
     const cloudState = {
       config: null,
       ready: false,
@@ -6123,6 +6135,21 @@
       auth: null,
       pendingRegs: [],
       unsubRegs: null,
+      unsubTourneys: null,
+      phase: (() => { try { return localStorage.getItem('karate_wkf2026_phase') === 'live' ? 'live' : 'prep'; } catch (e) { return 'prep'; } })(), // 'prep' (GĐ1) | 'live' (GĐ2)
+      deviceRole: (() => {
+        try {
+          const saved = localStorage.getItem('karate_wkf2026_role');
+          if (saved === 'server' || saved === 'client') return saved;
+        } catch (e) {}
+        const h = (window.location && window.location.hostname) || '';
+        return (h === 'localhost' || h === '127.0.0.1' || !h) ? 'server' : 'client';
+      })(),
+      autoSync: true, // Chỉ chạy tự động ở Giai đoạn 1 ('prep')
+      autoPull: (() => { try { return localStorage.getItem('karate_wkf2026_cloud_autopull') === '1'; } catch (e) { return false; } })(), // Mặc định TẮT tự nhận nền để tránh xung đột/giật lag
+      pushTimer: null,
+      applyingRemote: false,
+      lastCloudSyncText: 'Chưa đồng bộ',
       regModeTourneyId: null,
       regPublicData: null,
       regLoading: false,
@@ -6187,7 +6214,10 @@
         if (cloudState.auth) {
           cloudState.auth.onAuthStateChanged(u => {
             cloudState.user = u || null;
-            if (u && !cloudState.regModeTourneyId) subscribePendingRegistrations();
+            if (u && !cloudState.regModeTourneyId) {
+              subscribePendingRegistrations();
+              if (cloudState.autoPull) subscribeCloudTournaments();
+            }
             if (!cloudState.regModeTourneyId && document.getElementById('modal-root') && !document.getElementById('modal-root').classList.contains('hidden')) {
               if (document.getElementById('cloud-modal-marker')) openCloudConfigModal();
             }
@@ -6202,7 +6232,7 @@
     }
 
     function getCoachRegUrl(tourneyId) {
-      const base = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname) : 'https://qk6-2006.github.io/ql-giai-/';
+      const base = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname) : 'https://qk6-2006.github.io/b-ng-i-m-karate-doc/';
       return `${base}?reg=${encodeURIComponent(tourneyId)}`;
     }
 
@@ -6361,6 +6391,8 @@
 
     async function btcCloudLogout() {
       if (cloudState.auth) await cloudState.auth.signOut();
+      if (cloudState.unsubRegs) { try { cloudState.unsubRegs(); } catch (e) {} cloudState.unsubRegs = null; }
+      if (cloudState.unsubTourneys) { try { cloudState.unsubTourneys(); } catch (e) {} cloudState.unsubTourneys = null; }
       cloudState.user = null;
       cloudState.pendingRegs = [];
       openCloudConfigModal();
@@ -6384,6 +6416,289 @@
         navigator.clipboard.writeText(url).then(() => showToast('Đã sao chép link gửi HLV!')).catch(() => showToast('Hãy copy thủ công link bên trên', 'info'));
       } else {
         showToast('Hãy chọn & sao chép link bên trên', 'info');
+      }
+    }
+
+
+
+
+    async function manualPullAllUpdates() {
+      const pd = document.getElementById('sync-pending-dot');
+      if (pd) pd.classList.add('hidden');
+      let didAny = false;
+      if (lanSync && lanSync.connected) {
+        const ok = await pullStateFromLanServer(true, false);
+        if (ok) didAny = true;
+      }
+      if (cloudState.phase === 'prep' && cloudState.ready && cloudState.db && cloudState.user) {
+        await pullFullTournamentFromCloud();
+        didAny = true;
+      }
+      if (!didAny) {
+        showToast(cloudState.phase === 'live'
+          ? 'Đang ở GĐ 2 (Chạy giải): bấm nút LAN để đẩy/kéo với máy chủ nội bộ.'
+          : 'Đang ở chế độ cục bộ — kết nối LAN hoặc đăng nhập BTC để cập nhật.', 'info');
+      }
+    }
+
+    function toggleCloudAutoPull() {
+      cloudState.autoPull = !cloudState.autoPull;
+      try { localStorage.setItem('karate_wkf2026_cloud_autopull', cloudState.autoPull ? '1' : '0'); } catch (e) {}
+      if (cloudState.autoPull && cloudState.user) {
+        subscribeCloudTournaments();
+      } else if (!cloudState.autoPull && cloudState.unsubTourneys) {
+        try { cloudState.unsubTourneys(); } catch (e) {}
+        cloudState.unsubTourneys = null;
+      }
+      openCloudConfigModal();
+      showToast(cloudState.autoPull ? 'Đã BẬT tự nhận dữ liệu nền từ Cloud' : 'Đã chuyển sang chỉ tự động ĐẨY (bấm Cập nhật khi cần kéo về)');
+    }
+
+    function toggleCloudAutoSync() {
+      cloudState.autoSync = !cloudState.autoSync;
+      try { localStorage.setItem('karate_wkf2026_cloud_autosync', cloudState.autoSync ? '1' : '0'); } catch (e) {}
+      if (cloudState.autoSync && cloudState.user) {
+        subscribeCloudTournaments();
+        scheduleCloudAutoPush(true);
+      } else if (!cloudState.autoSync && cloudState.unsubTourneys) {
+        try { cloudState.unsubTourneys(); } catch (e) {}
+        cloudState.unsubTourneys = null;
+      }
+      openCloudConfigModal();
+      showToast(cloudState.autoSync ? 'Đã BẬT Auto-Sync 2 chiều Cloud' : 'Đã TẮT Auto-Sync Cloud (chỉ chạy LAN/cục bộ)');
+    }
+
+    function scheduleCloudAutoPush(immediate = false) {
+      if (cloudState.regModeTourneyId || cloudState.applyingRemote || !cloudState.autoSync || cloudState.phase === 'live' || cloudState.deviceRole === 'client') return;
+      if (!cloudState.ready || !cloudState.db || !cloudState.user) return;
+      const t = getActiveTournament();
+      if (!t) return;
+      if (cloudState.pushTimer) clearTimeout(cloudState.pushTimer);
+      cloudState.pushTimer = setTimeout(() => {
+        pushActiveTournamentAuto();
+      }, immediate ? 80 : 1200);
+    }
+
+    async function pushActiveTournamentAuto() {
+      const t = getActiveTournament();
+      if (!t || !cloudState.db || !cloudState.user || !cloudState.autoSync || cloudState.phase === 'live' || cloudState.deviceRole === 'client') return;
+      try {
+        const ts = new Date().toISOString();
+        t.snapshotUpdatedAt = ts;
+        const pubCats = (t.categories || []).map(c => ({
+          id: c.id,
+          name: c.name,
+          discipline: c.discipline || 'kumite',
+          kumiteFormat: c.kumiteFormat || 'cn',
+          teamSize: Number(c.teamSize) === 3 ? 3 : 5,
+          scheduleDay: c.scheduleDay || 'Ngày 1'
+        }));
+        const snapshotJson = JSON.stringify(t);
+        if (snapshotJson.length > 900000) return;
+        await cloudState.db.collection('tournaments').doc(t.id).set({
+          name: t.name,
+          location: t.location || '',
+          dates: t.dates || '',
+          organizerContact: t.organizerContact || '',
+          registrationOpen: Boolean(t.registrationOpen),
+          categories: pubCats,
+          fullSnapshotJson: snapshotJson,
+          snapshotUpdatedAt: ts,
+          lastEditedBy: CLOUD_CLIENT_ID
+        }, { merge: true });
+        const d = new Date();
+        cloudState.lastCloudSyncText = `Đẩy lúc ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+      } catch (e) {
+        console.warn('Auto-push Cloud err:', e);
+      }
+    }
+
+    function subscribeCloudTournaments() {
+      if (cloudState.unsubTourneys) { try { cloudState.unsubTourneys(); } catch (e) {} cloudState.unsubTourneys = null; }
+      if (!cloudState.ready || !cloudState.db || !cloudState.user || !cloudState.autoPull) return;
+      try {
+        cloudState.unsubTourneys = cloudState.db.collection('tournaments').onSnapshot(snap => {
+          if (!cloudState.autoSync) return;
+          let changed = false;
+          snap.docChanges().forEach(chg => {
+            if (chg.type !== 'added' && chg.type !== 'modified') return;
+            const data = chg.doc.data() || {};
+            if (!data.fullSnapshotJson) return;
+            if (data.lastEditedBy && data.lastEditedBy === CLOUD_CLIENT_ID) return;
+            try {
+              const incoming = JSON.parse(data.fullSnapshotJson);
+              if (!incoming || !incoming.id || !Array.isArray(incoming.categories)) return;
+              const incTs = String(data.snapshotUpdatedAt || incoming.snapshotUpdatedAt || '');
+              const idx = state.tournaments.findIndex(x => x.id === incoming.id);
+              const curTs = idx >= 0 ? String(state.tournaments[idx].snapshotUpdatedAt || '') : '';
+              if (idx < 0 || (incTs && (!curTs || incTs > curTs))) {
+                incoming.snapshotUpdatedAt = incTs || new Date().toISOString();
+                if (idx >= 0) state.tournaments[idx] = incoming;
+                else state.tournaments.unshift(incoming);
+                if (!state.activeTournamentId) state.activeTournamentId = incoming.id;
+                changed = true;
+              }
+            } catch (e) {}
+          });
+          if (changed) {
+            cloudState.applyingRemote = true;
+            try {
+              saveStateToStorage(); // Tự động sao lưu xuống data/tournaments.json nếu đang chạy chay_app.bat!
+              ensureSelections();
+              if (!state.timer.running) render();
+              const d = new Date();
+              cloudState.lastCloudSyncText = `Nhận lúc ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+            } finally {
+              cloudState.applyingRemote = false;
+            }
+          }
+        }, err => console.warn('Cloud auto-sync err:', err));
+      } catch (e) {}
+    }
+
+    async function pullApprovedRegsFromCloud() {
+      const t = getActiveTournament();
+      if (!t || !cloudState.db || !cloudState.user) {
+        showToast('Hãy đăng nhập tài khoản BTC trước', 'error');
+        return;
+      }
+      try {
+        const snap = await cloudState.db.collection('tournaments').doc(t.id)
+          .collection('registrations')
+          .where('status', '==', 'approved')
+          .get();
+        let added = 0;
+        let regCount = 0;
+        snap.docs.forEach(doc => {
+          const reg = doc.data() || {};
+          regCount++;
+          const clubKey = normalizeClubKey(reg.club);
+          (reg.entries || []).forEach((it, idx) => {
+            const cat = t.categories.find(c => c.id === it.categoryId);
+            if (!cat) return;
+            if (!Array.isArray(cat.athletes)) cat.athletes = [];
+            const dup = cat.athletes.some(a =>
+              String(a.name || '').trim().toLowerCase() === String(it.name || '').trim().toLowerCase() &&
+              normalizeClubKey(a.club) === clubKey
+            );
+            if (!dup) {
+              cat.athletes.push({
+                id: `ath_sync_${Date.now()}_${idx}_${cat.athletes.length}`,
+                name: String(it.name || '').trim(),
+                club: String(reg.club || '').trim(),
+                note: String(it.note || '').trim()
+              });
+              cat.athletesCount = cat.athletes.length;
+              added++;
+            }
+          });
+        });
+        saveStateToStorage();
+        render();
+        showToast(`Đã đồng bộ ${regCount} đơn đã duyệt (+${added} VĐV/Đội mới vào danh sách)`);
+      } catch (e) {
+        showToast('Lỗi đồng bộ VĐV đã duyệt: ' + (e.message || e), 'error');
+      }
+    }
+
+    function setAppPhase(phase) {
+      cloudState.phase = phase === 'live' ? 'live' : 'prep';
+      try { localStorage.setItem('karate_wkf2026_phase', cloudState.phase); } catch (e) {}
+      if (cloudState.phase === 'live') {
+        if (cloudState.unsubTourneys) { try { cloudState.unsubTourneys(); } catch (e) {} cloudState.unsubTourneys = null; }
+        cloudState.autoPull = false;
+        showToast('Đã chuyển sang GĐ 2: CHẠY GIẢI (Tắt tự đẩy Cloud — 0 MB 4G)');
+      } else {
+        showToast('Đã chuyển sang GĐ 1: CHUẨN BỊ (Tạo giải, mở & duyệt đơn online)');
+      }
+      openCloudConfigModal();
+    }
+
+    function setDeviceRole(role) {
+      cloudState.deviceRole = role === 'client' ? 'client' : 'server';
+      try { localStorage.setItem('karate_wkf2026_role', cloudState.deviceRole); } catch (e) {}
+      showToast(cloudState.deviceRole === 'server' ? 'Vai trò: MÁY CHỦ (đẩy được LAN & Cloud)' : 'Vai trò: MÁY KHÁCH (chỉ đẩy sang Máy chủ LAN)');
+      openCloudConfigModal();
+    }
+
+    async function pushFullTournamentToCloud() {
+      if (cloudState.deviceRole === 'client') {
+        showToast('Máy khách chỉ được đẩy dữ liệu sang Máy chủ LAN — không đẩy trực tiếp lên Cloud.', 'warning');
+        return;
+      }
+      const t = getActiveTournament();
+      if (!t || !cloudState.db || !cloudState.user) {
+        showToast('Hãy đăng nhập tài khoản BTC và chọn giải trước', 'error');
+        return;
+      }
+      try {
+        const pubCats = (t.categories || []).map(c => ({
+          id: c.id,
+          name: c.name,
+          discipline: c.discipline || 'kumite',
+          kumiteFormat: c.kumiteFormat || 'cn',
+          teamSize: Number(c.teamSize) === 3 ? 3 : 5,
+          scheduleDay: c.scheduleDay || 'Ngày 1'
+        }));
+        const snapshotJson = JSON.stringify(t);
+        if (snapshotJson.length > 900000) {
+          showToast('Giải quá lớn để đẩy 1 lần lên Cloud (>900KB). Dùng Xuất file .json dự phòng.', 'warning');
+          return;
+        }
+        await cloudState.db.collection('tournaments').doc(t.id).set({
+          name: t.name,
+          location: t.location || '',
+          dates: t.dates || '',
+          organizerContact: t.organizerContact || '',
+          registrationOpen: Boolean(t.registrationOpen),
+          categories: pubCats,
+          fullSnapshotJson: snapshotJson,
+          snapshotUpdatedAt: new Date().toISOString(),
+          lastEditedBy: CLOUD_CLIENT_ID
+        }, { merge: true });
+        showToast(`Đã đẩy toàn bộ giải "${t.name}" lên Cloud!`);
+      } catch (e) {
+        showToast('Lỗi đẩy giải lên Cloud: ' + (e.message || e), 'error');
+      }
+    }
+
+    async function pullFullTournamentFromCloud() {
+      if (!cloudState.db || !cloudState.user) {
+        showToast('Hãy đăng nhập tài khoản BTC trước', 'error');
+        return;
+      }
+      try {
+        const snap = await cloudState.db.collection('tournaments').get();
+        if (snap.empty) {
+          showToast('Chưa có giải nào trên Cloud.', 'warning');
+          return;
+        }
+        let imported = 0;
+        snap.docs.forEach(doc => {
+          const data = doc.data() || {};
+          if (!data.fullSnapshotJson) return;
+          try {
+            const parsed = JSON.parse(data.fullSnapshotJson);
+            if (!parsed || !parsed.id || !Array.isArray(parsed.categories)) return;
+            const idx = state.tournaments.findIndex(x => x.id === parsed.id);
+            if (idx >= 0) state.tournaments[idx] = parsed;
+            else state.tournaments.unshift(parsed);
+            state.activeTournamentId = parsed.id;
+            imported++;
+          } catch (e) {}
+        });
+        if (imported === 0) {
+          showToast('Các giải trên Cloud chưa được bấm "Đẩy giải lên Cloud".', 'warning');
+          return;
+        }
+        saveStateToStorage();
+        ensureSelections();
+        subscribePendingRegistrations();
+        render();
+        openCloudConfigModal();
+        showToast(`Đã tải ${imported} giải đấu từ Cloud về máy này!`);
+      } catch (e) {
+        showToast('Lỗi tải giải từ Cloud: ' + (e.message || e), 'error');
       }
     }
 
@@ -6428,7 +6743,11 @@
                   <button type="button" onclick="btcCloudLogin()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold">Đăng nhập</button>
                 </div>
               ` : !t ? `
-                <div class="rounded-2xl bg-blue-50 border border-blue-200 p-3.5 text-blue-900 font-semibold">Hãy tạo 1 giải đấu trước để mở cổng đăng ký & lấy link gửi HLV.</div>
+                <div class="rounded-2xl bg-blue-50 border border-blue-200 p-4 space-y-2.5 text-blue-900">
+                  <div class="font-black">Chưa có giải trên máy này</div>
+                  <p class="text-[11px]">Nếu bạn là <b>trợ lý</b> hoặc vừa mở máy mới, bấm nút bên dưới để kéo giải từ Cloud về duyệt đơn ngay:</p>
+                  <button type="button" onclick="pullFullTournamentFromCloud()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold">Tải giải đấu từ Cloud</button>
+                </div>
               ` : `
                 <div class="rounded-2xl border border-slate-200 p-4 space-y-3">
                   <div class="flex items-center justify-between gap-2">
@@ -6447,6 +6766,40 @@
                       <input type="text" readonly value="${esc(regUrl)}" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono text-[11px] font-bold">
                       <button type="button" onclick="copyCoachRegLink('${esc(regUrl)}')" class="px-3 py-2 rounded-xl bg-blue-600 text-white font-bold whitespace-nowrap">Copy</button>
                     </div>
+                  </div>
+                  <div class="pt-3 border-t border-slate-200 space-y-2.5">
+                    <div class="font-black text-slate-800">Chế độ vận hành</div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <button type="button" onclick="setAppPhase('prep')" class="py-2 px-2 rounded-xl text-[11px] font-bold border ${cloudState.phase==='prep' ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">GĐ 1: Chuẩn bị (Online)</button>
+                      <button type="button" onclick="setAppPhase('live')" class="py-2 px-2 rounded-xl text-[11px] font-bold border ${cloudState.phase==='live' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">GĐ 2: Chạy giải (0 MB 4G)</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <button type="button" onclick="setDeviceRole('server')" class="py-1.5 px-2 rounded-xl text-[10px] font-bold border ${cloudState.deviceRole==='server' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">Vai trò: MÁY CHỦ</button>
+                      <button type="button" onclick="setDeviceRole('client')" class="py-1.5 px-2 rounded-xl text-[10px] font-bold border ${cloudState.deviceRole==='client' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">Vai trò: MÁY KHÁCH</button>
+                    </div>
+                    <div class="text-[10px] text-slate-500">
+                      ${cloudState.phase==='live'
+                        ? (cloudState.deviceRole==='client'
+                            ? 'GĐ 2 · MÁY KHÁCH: không tự đẩy nền, chỉ đẩy sang Máy chủ LAN khi cần.'
+                            : 'GĐ 2 · MÁY CHỦ: tắt tự đẩy Cloud (0 MB 4G). Cuối giải bấm <b>Đẩy giải lên Cloud</b> để lưu trữ.')
+                        : 'GĐ 1 · CHUẨN BỊ: dùng mạng để tạo giải, mở/duyệt đơn & đồng bộ Cloud.'}
+                    </div>
+                  </div>
+                  <div class="pt-3 border-t border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div>
+                        <div class="font-black text-slate-800">Tự động ĐẨY lên (chỉ GĐ 1)</div>
+                        <div class="text-[10px] text-slate-500">Đẩy nền: <b>${cloudState.autoSync ? 'BẬT' : 'TẮT'}</b> · Tự kéo nền: <b>${cloudState.autoPull ? 'BẬT' : 'TẮT (khuyên dùng)'}</b> · ${esc(cloudState.lastCloudSyncText)}</div>
+                      </div>
+                      <button type="button" onclick="toggleCloudAutoPull()" class="px-3 py-1.5 rounded-lg text-[11px] font-bold ${cloudState.autoPull ? 'bg-amber-500 text-slate-950' : 'bg-slate-200 text-slate-700'}">${cloudState.autoPull ? 'Tự kéo: BẬT' : 'Tự kéo: TẮT'}</button>
+                    </div>
+                    <div class="text-[10px] text-slate-500">Khi chạy giải bằng mạng di động/LAN, máy chỉ <b>tự động đẩy</b> dữ liệu lên để tránh xung đột & giật lag. Khi muốn nhận thay đổi mới vào máy, bấm nút <b>↻ Cập nhật</b> trên thanh tiêu đề hoặc <b>Tải giải từ Cloud</b> bên dưới.</div>
+                    <button type="button" onclick="pullApprovedRegsFromCloud()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">Đồng bộ VĐV đã duyệt từ Cloud</button>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button type="button" onclick="pushFullTournamentToCloud()" class="py-2 rounded-xl ${cloudState.deviceRole==='client' ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-slate-900 hover:bg-slate-800 text-white'} font-bold" ${cloudState.deviceRole==='client' ? 'title="Máy khách chỉ đẩy sang Máy chủ LAN"' : ''}>${cloudState.phase==='live' ? 'Lưu kết thúc lên Cloud' : 'Đẩy giải lên Cloud'}</button>
+                      <button type="button" onclick="pullFullTournamentFromCloud()" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold">Tải giải từ Cloud</button>
+                    </div>
+                    <div class="text-[10px] text-slate-500">Trợ lý ở xa có thể dùng GitHub Pages hoặc <b>chay_app.bat</b> để duyệt đơn; sau đó máy chủ bấm <b>Đồng bộ VĐV đã duyệt từ Cloud</b> là toàn bộ danh sách tự chảy về đúng nội dung.</div>
                   </div>
                 </div>
               `}
