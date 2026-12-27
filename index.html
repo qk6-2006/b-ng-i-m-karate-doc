@@ -169,6 +169,9 @@
     body.dark-ui #header-active-tourney { background: #1e293b !important; color: #e2e8f0 !important; }
     @media print { body.dark-ui { background: #ffffff !important; color: #0f172a !important; } }
   </style>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
   <div id="app-shell" class="min-h-screen flex flex-col">
@@ -193,10 +196,10 @@
               <path d="M3 20h18"/>
             </svg>
           </button>
-          <div class="min-w-0">
+          <div class="min-w-0 hidden sm:block">
             <div class="flex items-center gap-1.5 whitespace-nowrap">
               <span class="text-[10px] font-bold tracking-wider uppercase text-slate-500">Karate WKF 2026</span>
-              <span id="header-badge-rule" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-50 text-red-700 border border-red-200">V2026.04</span>
+              <span id="header-badge-rule" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-50 text-red-700 border border-red-200">V2026.06</span>
             </div>
             <h1 id="header-title" class="text-sm sm:text-base font-extrabold text-slate-900 whitespace-nowrap truncate">Trung tâm điều hành giải</h1>
           </div>
@@ -4311,7 +4314,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-7 space-y-4">
             <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-3">
-              <div class="text-[10px] font-bold uppercase tracking-widest text-teal-600">Tóm tắt Luật WKF Kumite V2026.04 (hiệu lực 01/01/2026)</div>
+              <div class="text-[10px] font-bold uppercase tracking-widest text-teal-600">Tóm tắt Luật WKF Kumite V2026.06 (hiệu lực 01/01/2026)</div>
               <h2 class="text-lg font-black text-slate-900">Quy tắc bảng điểm &amp; phân định thắng thua</h2>
               <ul class="text-sm text-slate-700 space-y-2 list-disc pl-5">
                 <li><strong>Thời lượng trận (Điều 5.1):</strong> Senior &amp; U21: <strong>3:00</strong> · Cadet (14–15) &amp; Junior (16–17): <strong>2:00</strong> · U14: <strong>1:30</strong>.</li>
@@ -4760,6 +4763,9 @@
           <div class="p-3 border-t ${divider} space-y-2">
             <button type="button" onclick="toggleTheme()" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold border ${dark ? 'border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'} transition">
               <span class="flex items-center gap-2"><i data-lucide="${dark ? 'sun' : 'moon'}" class="w-4 h-4"></i><span>${dark ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'}</span></span>
+            </button>
+            <button type="button" onclick="closeDrawer(); openCloudConfigModal();" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold border ${dark ? 'border-blue-700 bg-blue-900/30 text-blue-200 hover:bg-blue-900/50' : 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'} transition">
+              <i data-lucide="cloud" class="w-4 h-4"></i><span>Đăng ký online / Link HLV</span>
             </button>
             <button type="button" onclick="closeDrawer(); openLanSyncModal();" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold border ${dark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'} transition">
               <i data-lucide="wifi" class="w-4 h-4"></i><span>Đồng bộ LAN / Sao lưu</span>
@@ -5297,6 +5303,9 @@
               <select onchange="state.regCategoryId=this.value; render();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold max-w-[260px]">
                 ${t.categories.map((c, i) => `<option value="${esc(c.id)}" ${c.id === cat.id ? 'selected' : ''}>#${i + 1} · ${esc(c.name)} (${(c.athletes || []).length})</option>`).join('')}
               </select>
+              <button type="button" onclick="openCloudConfigModal()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                <i data-lucide="link-2" class="w-4 h-4"></i><span>Link HLV${cloudState.pendingRegs.length > 0 ? ` (${cloudState.pendingRegs.length})` : ''}</span>
+              </button>
               <button type="button" onclick="openDrawProgressModal('${esc(cat.id)}')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5" ${cat.athletes.length < 2 ? 'disabled style="opacity:0.45"' : ''}>
                 <i data-lucide="shuffle" class="w-4 h-4"></i><span>Bốc thăm tách CLB → Tạo sơ đồ</span>
               </button>
@@ -5309,6 +5318,7 @@
               <span>Hiện có <b>${conflicts.length}</b> cặp vòng 1 trùng CLB do 1 CLB chiếm quá nửa số VĐV (${conflicts.map(x => '#' + x.matchNumber + ' ' + esc(x.club)).join(', ')}).</span>
             </div>
           ` : ''}
+          ${renderPendingOnlineRegsPanel(t)}
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div class="bg-white rounded-3xl border border-slate-200 p-4 space-y-3">
@@ -6099,11 +6109,530 @@
       if (window.lucide) lucide.createIcons({ nodes: [root] });
     }
 
+
+    // =========================================================================
+    // 13. FIREBASE ONLINE REGISTRATION & COACH LINK (?reg=<tournamentId>)
+    // =========================================================================
+    // Khi bạn gửi firebaseConfig, mình sẽ dán trực tiếp vào đây để link HLV tự kết nối luôn.
+    const EMBEDDED_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCopPrFSAHBGr8TcO0ZgBQhbyiVLugCgTY",
+      authDomain: "giai-karate-btqk4-v202601.firebaseapp.com",
+      projectId: "giai-karate-btqk4-v202601",
+      storageBucket: "giai-karate-btqk4-v202601.firebasestorage.app",
+      messagingSenderId: "118499358324",
+      appId: "1:118499358324:web:3c3c44ecd922edcd604321",
+      measurementId: "G-L4ZFMYE92X"
+    };
+
+    const cloudState = {
+      config: null,
+      ready: false,
+      user: null,
+      db: null,
+      auth: null,
+      pendingRegs: [],
+      unsubRegs: null,
+      regModeTourneyId: null,
+      regPublicData: null,
+      regLoading: false,
+      regError: '',
+      regSubmitted: false,
+      regRows: [{ name: '', categoryId: '', note: '' }],
+      regClub: '',
+      regCoach: '',
+      regPhone: '',
+      regCatQuery: ''
+    };
+
+    function getSavedFirebaseConfig() {
+      if (EMBEDDED_FIREBASE_CONFIG && EMBEDDED_FIREBASE_CONFIG.projectId) return EMBEDDED_FIREBASE_CONFIG;
+      try {
+        const raw = localStorage.getItem('karate_wkf2026_firebase_cfg');
+        if (raw) {
+          const obj = JSON.parse(raw);
+          if (obj && obj.apiKey && obj.projectId) return obj;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function parseFirebaseConfigInput(rawText) {
+      const s = String(rawText || '').trim();
+      if (!s) return null;
+      try {
+        const obj = JSON.parse(s);
+        if (obj.apiKey && obj.projectId) return obj;
+      } catch (e) {}
+      // Allow pasting raw JS snippet: const firebaseConfig = { apiKey: "...", ... };
+      const pick = (k) => {
+        const m = s.match(new RegExp(k + '\\s*["\']?\\s*:\\s*["\']([^"\']+)["\']'));
+        return m ? m[1] : '';
+      };
+      const extracted = {
+        apiKey: pick('apiKey'),
+        authDomain: pick('authDomain'),
+        projectId: pick('projectId'),
+        storageBucket: pick('storageBucket'),
+        messagingSenderId: pick('messagingSenderId'),
+        appId: pick('appId')
+      };
+      if (extracted.apiKey && extracted.projectId) return extracted;
+      return null;
+    }
+
+    function initFirebaseIfConfigured() {
+      const cfg = getSavedFirebaseConfig();
+      if (!cfg) { cloudState.ready = false; return false; }
+      if (typeof firebase === 'undefined' || !firebase.firestore) {
+        cloudState.ready = false;
+        return false;
+      }
+      try {
+        cloudState.config = cfg;
+        if (!firebase.apps.length) firebase.initializeApp(cfg);
+        cloudState.db = firebase.firestore();
+        cloudState.auth = firebase.auth ? firebase.auth() : null;
+        cloudState.ready = true;
+        if (cloudState.auth) {
+          cloudState.auth.onAuthStateChanged(u => {
+            cloudState.user = u || null;
+            if (u && !cloudState.regModeTourneyId) subscribePendingRegistrations();
+            if (!cloudState.regModeTourneyId && document.getElementById('modal-root') && !document.getElementById('modal-root').classList.contains('hidden')) {
+              if (document.getElementById('cloud-modal-marker')) openCloudConfigModal();
+            }
+          });
+        }
+        return true;
+      } catch (e) {
+        console.warn('Firebase init error:', e);
+        cloudState.ready = false;
+        return false;
+      }
+    }
+
+    function getCoachRegUrl(tourneyId) {
+      const base = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname) : 'https://qk6-2006.github.io/ql-giai-/';
+      return `${base}?reg=${encodeURIComponent(tourneyId)}`;
+    }
+
+    async function publishTournamentForCoachReg(openStatus = true) {
+      const t = getActiveTournament();
+      if (!t) { showToast('Hãy tạo giải đấu trước', 'error'); return; }
+      if (!cloudState.ready || !cloudState.db) { showToast('Chưa kết nối Firebase', 'error'); return; }
+      if (!cloudState.user) { showToast('Hãy đăng nhập tài khoản BTC trước', 'error'); return; }
+      try {
+        const pubCats = (t.categories || []).map(c => ({
+          id: c.id,
+          name: c.name,
+          discipline: c.discipline || 'kumite',
+          kumiteFormat: c.kumiteFormat || 'cn',
+          teamSize: Number(c.teamSize) === 3 ? 3 : 5,
+          scheduleDay: c.scheduleDay || 'Ngày 1'
+        }));
+        await cloudState.db.collection('tournaments').doc(t.id).set({
+          name: t.name,
+          location: t.location || '',
+          dates: t.dates || '',
+          organizerContact: t.organizerContact || '',
+          registrationOpen: Boolean(openStatus),
+          categories: pubCats,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        t.registrationOpen = Boolean(openStatus);
+        saveStateToStorage();
+        showToast(openStatus ? 'Đã mở cổng đăng ký online!' : 'Đã đóng cổng đăng ký online.');
+        openCloudConfigModal();
+      } catch (e) {
+        showToast('Lỗi đồng bộ Firebase: ' + (e.message || e), 'error');
+      }
+    }
+
+    function subscribePendingRegistrations() {
+      if (cloudState.unsubRegs) { try { cloudState.unsubRegs(); } catch (e) {} cloudState.unsubRegs = null; }
+      const t = getActiveTournament();
+      if (!t || !cloudState.ready || !cloudState.db || !cloudState.user) return;
+      try {
+        cloudState.unsubRegs = cloudState.db.collection('tournaments').doc(t.id)
+          .collection('registrations')
+          .where('status', '==', 'pending')
+          .onSnapshot(snap => {
+            cloudState.pendingRegs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+            if (state.view === 'athletes') render();
+          }, err => console.warn('Reg listener err:', err));
+      } catch (e) {}
+    }
+
+    function renderPendingOnlineRegsPanel(t) {
+      const list = cloudState.pendingRegs || [];
+      if (!list.length) return '';
+      return `
+        <div class="bg-emerald-50/70 rounded-3xl border border-emerald-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-black text-emerald-900">Đơn đăng ký online chờ duyệt (${list.length})</div>
+              <div class="text-[11px] text-emerald-700">Duyệt để tự động đưa VĐV/Đội vào đúng nội dung (tự lọc trùng tên + CLB).</div>
+            </div>
+            <button type="button" onclick="approveAllPendingRegs()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Duyệt tất cả</button>
+          </div>
+          <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+            ${list.map(reg => {
+              const items = Array.isArray(reg.entries) ? reg.entries : [];
+              return `
+                <div class="bg-white rounded-2xl border border-emerald-200 p-3 flex flex-wrap items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="text-xs font-black text-slate-900">${esc(reg.club || 'CLB')} <span class="text-slate-400 font-semibold">· HLV: ${esc(reg.coach || '')} ${reg.phone ? `(${esc(reg.phone)})` : ''}</span></div>
+                    <div class="text-[11px] text-slate-600 space-y-0.5">
+                      ${items.map(it => {
+                        const cName = (t.categories.find(c => c.id === it.categoryId) || {}).name || it.categoryName || 'Nội dung';
+                        return `<div>• <b>${esc(it.name)}</b> — ${esc(cName)} ${it.note ? `<span class="text-slate-400">(${esc(it.note)})</span>` : ''}</div>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="approveOneReg('${esc(reg.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Duyệt</button>
+                    <button type="button" onclick="rejectOneReg('${esc(reg.id)}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 text-[11px] font-bold">Từ chối</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    async function approveOneReg(regId, silent = false) {
+      const t = getActiveTournament();
+      const reg = cloudState.pendingRegs.find(r => r.id === regId);
+      if (!t || !reg) return 0;
+      let added = 0;
+      const clubKey = normalizeClubKey(reg.club);
+      (reg.entries || []).forEach((it, idx) => {
+        const cat = t.categories.find(c => c.id === it.categoryId);
+        if (!cat) return;
+        if (!Array.isArray(cat.athletes)) cat.athletes = [];
+        const dup = cat.athletes.some(a =>
+          String(a.name || '').trim().toLowerCase() === String(it.name || '').trim().toLowerCase() &&
+          normalizeClubKey(a.club) === clubKey
+        );
+        if (!dup) {
+          cat.athletes.push({
+            id: `ath_reg_${Date.now()}_${idx}_${cat.athletes.length}`,
+            name: String(it.name || '').trim(),
+            club: String(reg.club || '').trim(),
+            note: String(it.note || '').trim()
+          });
+          cat.athletesCount = cat.athletes.length;
+          added++;
+        }
+      });
+      if (cloudState.db && cloudState.user) {
+        try {
+          await cloudState.db.collection('tournaments').doc(t.id)
+            .collection('registrations').doc(regId).update({ status: 'approved', reviewedAt: new Date().toISOString() });
+        } catch (e) {}
+      }
+      saveStateToStorage();
+      if (!silent) { render(); showToast(`Đã duyệt đơn CLB "${reg.club}" (+${added} VĐV/Đội)`); }
+      return added;
+    }
+
+    async function approveAllPendingRegs() {
+      const ids = cloudState.pendingRegs.map(r => r.id);
+      let total = 0;
+      for (const id of ids) total += await approveOneReg(id, true);
+      render();
+      showToast(`Đã duyệt ${ids.length} đơn (+${total} VĐV/Đội mới)`);
+    }
+
+    async function rejectOneReg(regId) {
+      const t = getActiveTournament();
+      if (!t || !cloudState.db || !cloudState.user) return;
+      try {
+        await cloudState.db.collection('tournaments').doc(t.id)
+          .collection('registrations').doc(regId).update({ status: 'rejected', reviewedAt: new Date().toISOString() });
+        showToast('Đã từ chối đơn đăng ký');
+      } catch (e) { showToast('Lỗi cập nhật đơn', 'error'); }
+    }
+
+    async function btcCloudLogin() {
+      const email = (document.getElementById('inp-btc-email')?.value || '').trim();
+      const pass = (document.getElementById('inp-btc-pass')?.value || '');
+      if (!email || !pass) { showToast('Nhập email và mật khẩu BTC', 'error'); return; }
+      try {
+        await cloudState.auth.signInWithEmailAndPassword(email, pass);
+        showToast('Đăng nhập BTC thành công!');
+        openCloudConfigModal();
+      } catch (e) {
+        showToast('Đăng nhập thất bại: ' + (e.message || e), 'error');
+      }
+    }
+
+    async function btcCloudLogout() {
+      if (cloudState.auth) await cloudState.auth.signOut();
+      cloudState.user = null;
+      cloudState.pendingRegs = [];
+      openCloudConfigModal();
+    }
+
+    function saveFirebaseConfigFromModal() {
+      const raw = document.getElementById('inp-fb-cfg')?.value || '';
+      const cfg = parseFirebaseConfigInput(raw);
+      if (!cfg) { showToast('Đoạn firebaseConfig chưa hợp lệ (cần apiKey & projectId)', 'error'); return; }
+      try { localStorage.setItem('karate_wkf2026_firebase_cfg', JSON.stringify(cfg)); } catch (e) {}
+      if (initFirebaseIfConfigured()) {
+        showToast('Đã lưu & kết nối Firebase!');
+        openCloudConfigModal();
+      } else {
+        showToast('Không tải được thư viện Firebase (kiểm tra mạng Internet)', 'error');
+      }
+    }
+
+    function copyCoachRegLink(url) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('Đã sao chép link gửi HLV!')).catch(() => showToast('Hãy copy thủ công link bên trên', 'info'));
+      } else {
+        showToast('Hãy chọn & sao chép link bên trên', 'info');
+      }
+    }
+
+    function openCloudConfigModal() {
+      const t = getActiveTournament();
+      const root = document.getElementById('modal-root');
+      root.classList.remove('hidden');
+      const regUrl = t ? getCoachRegUrl(t.id) : '';
+      const cfg = getSavedFirebaseConfig();
+
+      root.innerHTML = `
+        <div id="cloud-modal-marker" class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+          <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-blue-300">Firebase Firestore · Đăng ký online</div>
+              <h3 class="text-base font-black">Thiết lập máy chủ & Link gửi HLV</h3>
+            </div>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-800 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="p-5 space-y-4 overflow-y-auto text-xs">
+            ${!cloudState.ready ? `
+              <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-amber-900 space-y-1.5">
+                <div class="font-black">Bước 1: Kết nối Firebase (gói miễn phí)</div>
+                <p>Tạo project trên <b>console.firebase.google.com</b> → bật <b>Firestore Database</b> & <b>Authentication (Email/Password)</b> → dán đoạn <b>firebaseConfig</b> vào ô bên dưới:</p>
+              </div>
+              <textarea id="inp-fb-cfg" rows="6" placeholder='{&#10;  "apiKey": "...",&#10;  "authDomain": "...",&#10;  "projectId": "...",&#10;  "appId": "..."&#10;}' class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-[11px]"></textarea>
+              <button type="button" onclick="saveFirebaseConfigFromModal()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold">Lưu & Kết nối Firebase</button>
+            ` : `
+              <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-black text-emerald-900">Đã kết nối Firebase</div>
+                  <div class="text-[11px] text-emerald-700">Project: <b>${esc(cfg?.projectId || '')}</b></div>
+                </div>
+                ${cloudState.user ? `<button type="button" onclick="btcCloudLogout()" class="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-slate-700 font-bold">Đăng xuất</button>` : ''}
+              </div>
+
+              ${!cloudState.user ? `
+                <div class="rounded-2xl border border-slate-200 p-3.5 space-y-2.5">
+                  <div class="font-black text-slate-900">Đăng nhập tài khoản BTC</div>
+                  <input id="inp-btc-email" type="email" placeholder="Email BTC" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold">
+                  <input id="inp-btc-pass" type="password" placeholder="Mật khẩu" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold">
+                  <button type="button" onclick="btcCloudLogin()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold">Đăng nhập</button>
+                </div>
+              ` : !t ? `
+                <div class="rounded-2xl bg-blue-50 border border-blue-200 p-3.5 text-blue-900 font-semibold">Hãy tạo 1 giải đấu trước để mở cổng đăng ký & lấy link gửi HLV.</div>
+              ` : `
+                <div class="rounded-2xl border border-slate-200 p-4 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <div class="font-black text-slate-900">${esc(t.name)}</div>
+                      <div class="text-[11px] text-slate-500">${t.categories.length} nội dung · Trạng thái: <b class="${t.registrationOpen ? 'text-emerald-600' : 'text-red-500'}">${t.registrationOpen ? 'ĐANG MỞ' : 'ĐANG ĐÓNG'}</b></div>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="publishTournamentForCoachReg(true)" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Mở / Cập nhật link</button>
+                    <button type="button" onclick="publishTournamentForCoachReg(false)" class="py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold">Đóng cổng đăng ký</button>
+                  </div>
+                  <div class="space-y-1.5 pt-1">
+                    <div class="font-bold text-slate-700">Link gửi cho HLV đăng ký:</div>
+                    <div class="flex items-center gap-2">
+                      <input type="text" readonly value="${esc(regUrl)}" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono text-[11px] font-bold">
+                      <button type="button" onclick="copyCoachRegLink('${esc(regUrl)}')" class="px-3 py-2 rounded-xl bg-blue-600 text-white font-bold whitespace-nowrap">Copy</button>
+                    </div>
+                  </div>
+                </div>
+              `}
+            `}
+          </div>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // --- Public Coach Registration Portal (?reg=<tournamentId>) ---
+    async function bootCoachRegistrationMode(tourneyId) {
+      cloudState.regModeTourneyId = tourneyId;
+      cloudState.regLoading = true;
+      document.getElementById('app-shell').innerHTML = `<div id="coach-reg-root" class="min-h-screen bg-slate-50 py-6 px-4"></div>`;
+      renderCoachRegPortal();
+
+      let tries = 0;
+      while ((typeof firebase === 'undefined' || !firebase.firestore) && tries < 25) {
+        await new Promise(r => setTimeout(r, 150));
+        tries++;
+      }
+      if (!initFirebaseIfConfigured() || !cloudState.db) {
+        cloudState.regLoading = false;
+        cloudState.regError = 'Không kết nối được máy chủ đăng ký. Vui lòng kiểm tra mạng Internet rồi tải lại trang.';
+        renderCoachRegPortal();
+        return;
+      }
+      try {
+        const doc = await cloudState.db.collection('tournaments').doc(tourneyId).get();
+        if (!doc.exists) {
+          cloudState.regError = 'Không tìm thấy giải đấu này hoặc BTC chưa mở cổng đăng ký.';
+        } else {
+          cloudState.regPublicData = { id: doc.id, ...doc.data() };
+          if (!cloudState.regPublicData.registrationOpen) {
+            cloudState.regError = 'Cổng đăng ký cho giải đấu này hiện đang đóng.';
+          }
+        }
+      } catch (e) {
+        cloudState.regError = 'Không tải được thông tin giải: ' + (e.message || e);
+      }
+      cloudState.regLoading = false;
+      renderCoachRegPortal();
+    }
+
+    function addCoachRegRow() {
+      cloudState.regRows.push({ name: '', categoryId: '', note: '' });
+      renderCoachRegPortal();
+    }
+    function removeCoachRegRow(idx) {
+      if (cloudState.regRows.length <= 1) return;
+      cloudState.regRows.splice(idx, 1);
+      renderCoachRegPortal();
+    }
+    async function submitCoachRegistration() {
+      const club = (cloudState.regClub || '').trim();
+      const coach = (cloudState.regCoach || '').trim();
+      const phone = (cloudState.regPhone || '').trim();
+      if (!club || !coach || !phone) {
+        showToast('Vui lòng nhập đủ Tên CLB, HLV và SĐT liên hệ', 'error');
+        return;
+      }
+      const cats = cloudState.regPublicData?.categories || [];
+      const entries = cloudState.regRows
+        .map(r => ({
+          name: (r.name || '').trim(),
+          categoryId: r.categoryId,
+          categoryName: (cats.find(c => c.id === r.categoryId) || {}).name || '',
+          note: (r.note || '').trim()
+        }))
+        .filter(r => r.name && r.categoryId);
+      if (!entries.length) {
+        showToast('Hãy nhập ít nhất 1 VĐV/Đội và chọn nội dung thi đấu', 'error');
+        return;
+      }
+      try {
+        await cloudState.db.collection('tournaments').doc(cloudState.regModeTourneyId)
+          .collection('registrations').add({
+            club, coach, phone, entries,
+            status: 'pending',
+            createdAt: new Date().toISOString()
+          });
+        cloudState.regSubmitted = true;
+        cloudState.regRows = [{ name: '', categoryId: '', note: '' }];
+        renderCoachRegPortal();
+      } catch (e) {
+        showToast('Gửi đăng ký thất bại: ' + (e.message || e), 'error');
+      }
+    }
+
+    function renderCoachRegPortal() {
+      const root = document.getElementById('coach-reg-root');
+      if (!root) return;
+      if (cloudState.regLoading) {
+        root.innerHTML = `<div class="max-w-lg mx-auto mt-16 bg-white rounded-3xl border border-slate-200 p-8 text-center text-sm font-bold text-slate-600">Đang tải thông tin giải đấu...</div>`;
+        return;
+      }
+      if (cloudState.regError) {
+        root.innerHTML = `<div class="max-w-lg mx-auto mt-16 bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-2"><div class="text-lg font-black text-slate-900">Thông báo</div><p class="text-sm text-slate-600">${esc(cloudState.regError)}</p></div>`;
+        return;
+      }
+      const d = cloudState.regPublicData || {};
+      if (cloudState.regSubmitted) {
+        root.innerHTML = `
+          <div class="max-w-lg mx-auto mt-12 bg-white rounded-3xl border border-emerald-200 p-8 text-center space-y-4 shadow-sm">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-black">✓</div>
+            <h2 class="text-lg font-black text-slate-900">Đã gửi đăng ký thành công!</h2>
+            <p class="text-sm text-slate-600">Ban tổ chức giải <b>${esc(d.name)}</b> đã nhận được danh sách từ CLB <b>${esc(cloudState.regClub)}</b> và sẽ duyệt sớm.</p>
+            <button type="button" onclick="cloudState.regSubmitted=false; renderCoachRegPortal();" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold">Gửi thêm VĐV/Đội khác</button>
+          </div>
+        `;
+        return;
+      }
+      const cats = d.categories || [];
+      const q = (cloudState.regCatQuery || '').trim().toLowerCase();
+      const filteredCats = q ? cats.filter(c => (c.name || '').toLowerCase().includes(q)) : cats;
+      const catOpts = (sel) => `<option value="">-- Chọn nội dung --</option>` + filteredCats.map(c => {
+        const tag = c.discipline === 'kata' ? 'KATA' : (c.kumiteFormat === 'team' ? `ĐĐ ${c.teamSize || 5}VĐV` : 'KMT CN');
+        return `<option value="${esc(c.id)}" ${sel === c.id ? 'selected' : ''}>[${tag}] ${esc(c.name)}</option>`;
+      }).join('');
+
+      root.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-4 pb-10">
+          <div class="bg-slate-900 text-white rounded-3xl p-5 sm:p-6 space-y-1">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Cổng đăng ký thi đấu online</div>
+            <h1 class="text-xl sm:text-2xl font-black">${esc(d.name)}</h1>
+            <p class="text-xs text-slate-300">${esc(d.location || '')} ${d.dates ? '· ' + esc(d.dates) : ''} · ${cats.length} nội dung</p>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
+            <div class="text-sm font-black text-slate-900">1. Thông tin CLB / Đơn vị</div>
+            <input type="text" value="${esc(cloudState.regClub)}" oninput="cloudState.regClub=this.value" placeholder="Tên CLB / Đơn vị *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input type="text" value="${esc(cloudState.regCoach)}" oninput="cloudState.regCoach=this.value" placeholder="Họ tên HLV phụ trách *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+              <input type="tel" value="${esc(cloudState.regPhone)}" oninput="cloudState.regPhone=this.value" placeholder="Số điện thoại liên hệ *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-sm font-black text-slate-900">2. Danh sách VĐV / Đội (${cloudState.regRows.length})</div>
+              <input type="text" value="${esc(cloudState.regCatQuery)}" oninput="cloudState.regCatQuery=this.value; renderCoachRegPortal();" placeholder="Lọc nhanh nội dung..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold">
+            </div>
+            <div class="space-y-3">
+              ${cloudState.regRows.map((row, idx) => `
+                <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-black text-slate-500">Mục #${idx + 1}</span>
+                    ${cloudState.regRows.length > 1 ? `<button type="button" onclick="removeCoachRegRow(${idx})" class="text-[11px] font-bold text-red-500">Xóa</button>` : ''}
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="text" value="${esc(row.name)}" oninput="cloudState.regRows[${idx}].name=this.value" placeholder="Họ tên VĐV hoặc Tên đội *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                    <select onchange="cloudState.regRows[${idx}].categoryId=this.value" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">${catOpts(row.categoryId)}</select>
+                  </div>
+                  <input type="text" value="${esc(row.note)}" oninput="cloudState.regRows[${idx}].note=this.value" placeholder="Năm sinh / Ghi chú (không bắt buộc)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs">
+                </div>
+              `).join('')}
+            </div>
+            <button type="button" onclick="addCoachRegRow()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">+ Thêm VĐV / Đội khác</button>
+          </div>
+
+          <button type="button" onclick="submitCoachRegistration()" class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-black shadow-lg">Gửi đăng ký cho Ban tổ chức</button>
+        </div>
+      `;
+    }
+
     // Boot
-    loadStateFromStorage();
-    ensureSelections();
-    render();
-    initLanSync();
+    const _regParam = new URLSearchParams(window.location.search || '').get('reg');
+    if (_regParam) {
+      bootCoachRegistrationMode(_regParam);
+    } else {
+      loadStateFromStorage();
+      ensureSelections();
+      render();
+      initLanSync();
+      setTimeout(() => initFirebaseIfConfigured(), 150);
+    }
   </script>
 </body>
 </html>
